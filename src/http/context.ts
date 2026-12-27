@@ -1,6 +1,7 @@
 import type { Maybe } from '../base/promise.ts'
 import { nextSpan } from '../base/trace.ts'
 import { type ErrorMap, Fail } from './errors.ts'
+import { cleanPath, isUnusual } from './path.ts'
 
 export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 export type HeaderValue = string | string[]
@@ -39,7 +40,10 @@ export class Context {
   body: any = undefined
   /** The matched pattern, such as `/users/:id`. */
   route: string | undefined = undefined
+  /** The path the route was found with, in one form: `/%61` is `/a`, but a space stays `%20`. */
   readonly path: string
+  /** @internal The path as the client wrote it, when that is unusual. */
+  readonly _raw: string | undefined = undefined
   /** Raw query string without the `?`. */
   readonly search: string
   /** @internal */ _source: Source
@@ -52,7 +56,9 @@ export class Context {
     const { target } = source
     const mark = target.indexOf('?')
     this._source = source
-    this.path = mark < 0 ? target : target.slice(0, mark)
+    const written = mark < 0 ? target : target.slice(0, mark)
+    if (isUnusual(written)) this._raw = written
+    this.path = this._raw === undefined ? written : cleanPath(written)
     this.search = mark < 0 ? '' : target.slice(mark + 1)
   }
 

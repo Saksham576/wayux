@@ -296,9 +296,14 @@ export function kafkaOptions() {
   kafkaBroker('a:9092', { sasl: { mechanism: 'PLAIN', username: 'a' } })
 }
 
-route.with(requestId()).get('/request-id', (c) => same<Equal<typeof c.requestId, string>>())
+// One instance in both places: the app's `use` covers 404s, and
+// `route.with(ids)` types `c.requestId` in the handler.
+const ids = requestId()
+const withId = route.with(ids).get('/request-id', (c) => same<Equal<typeof c.requestId, string>>())
+createApp({ use: [ids], routes: [withId] })
+const correlationIds = requestId({ header: 'x-correlation-id' })
 route
-  .with(requestId({ header: 'x-correlation-id' }))
+  .with(correlationIds)
   .get('/correlation-id', (c) => same<Equal<typeof c.requestId, string>>())
 // @ts-expect-error the header name is text
 requestId({ header: 1 })

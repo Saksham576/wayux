@@ -34,7 +34,7 @@ export function requestId(options: RequestIdOptions = {}) {
     const incoming = c.header(header)
     const id = incoming && ID.test(incoming) ? incoming : crypto.randomUUID()
     c.set(header, id)
-    // A handler may answer with its own Response, which does not carry c.set headers.
+    // Wins over a route that sets the same header itself.
     c.after(({ headers }) => {
       headers[header] = id
     })

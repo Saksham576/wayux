@@ -296,14 +296,19 @@ export function kafkaOptions() {
   kafkaBroker('a:9092', { sasl: { mechanism: 'PLAIN', username: 'a' } })
 }
 
-// One instance in both places: the app's `use` covers 404s, and
-// `route.with(ids)` types `c.requestId` in the handler.
-const ids = requestId()
-const withId = route.with(ids).get('/request-id', (c) => same<Equal<typeof c.requestId, string>>())
-createApp({ use: [ids], routes: [withId] })
-const correlationIds = requestId({ header: 'x-correlation-id' })
-route
-  .with(correlationIds)
-  .get('/correlation-id', (c) => same<Equal<typeof c.requestId, string>>())
-// @ts-expect-error the header name is text
-requestId({ header: 1 })
+export function requestIdTypes() {
+  // One instance in both places: the app's `use` covers 404s, and
+  // `route.with(ids)` types `c.requestId` in the handler. Inside a
+  // function nobody calls, so the bad call below is only checked by tsc.
+  const ids = requestId()
+  const withId = route
+    .with(ids)
+    .get('/request-id', (c) => same<Equal<typeof c.requestId, string>>())
+  createApp({ use: [ids], routes: [withId] })
+  const correlationIds = requestId({ header: 'x-correlation-id' })
+  route
+    .with(correlationIds)
+    .get('/correlation-id', (c) => same<Equal<typeof c.requestId, string>>())
+  // @ts-expect-error the header name is text
+  requestId({ header: 1 })
+}

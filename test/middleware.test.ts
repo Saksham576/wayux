@@ -92,9 +92,7 @@ test('requestId: keeps a usable id, replaces a bad one, covers errors and 404s',
   assert.equal(missing.status, 404)
   assert.equal(missing.headers.get('x-request-id'), 'lost-1')
   assert.equal(
-    (await http(app, '/own', { headers: { 'x-request-id': 'own-1' } })).headers.get(
-      'x-request-id',
-    ),
+    (await http(app, '/own', { headers: { 'x-request-id': 'own-1' } })).headers.get('x-request-id'),
     'own-1',
   )
 })

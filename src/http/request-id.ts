@@ -10,20 +10,8 @@ const ID = /^[\x21-\x7e]{1,128}$/
 const HEADER_NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/
 
 /**
- * Keeps a usable incoming id, makes a new one otherwise, and puts it on
- * every reply, errors and 404s included.
- *
- * Make one and use the same one in both places:
- *
- * ```ts
- * const ids = requestId()
- * const getMe = route.with(ids).get('/me', (c) => c.requestId)
- * createApp({ use: [ids], routes: [getMe] })
- * ```
- *
- * The app's `use` covers replies with no route, such as a 404.
- * `route.with(ids)` is what types `c.requestId` as a `string` in the
- * handler. The same middleware still runs only once per request.
+ * Keeps a usable incoming id, makes a new one otherwise, puts it on the reply.
+ * Put it first in `use`; use the same one in `route.with(ids)` for the type.
  */
 export function requestId(options: RequestIdOptions = {}) {
   const header = (options.header ?? 'x-request-id').toLowerCase()
@@ -36,7 +24,7 @@ export function requestId(options: RequestIdOptions = {}) {
     c.set(header, id)
     // Wins over a route that sets the same header itself.
     c.after(({ headers }) => {
-      headers[header] = id
+      headers[header] = (c as { requestId?: string }).requestId ?? id
     })
     return { requestId: id }
   })

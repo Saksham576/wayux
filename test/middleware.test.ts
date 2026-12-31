@@ -71,7 +71,7 @@ test('requestId: keeps a usable id, replaces a bad one, covers errors and 404s',
   assert.equal(await made.text(), madeId)
   assert.notEqual((await http(app, '/id')).headers.get('x-request-id'), madeId)
 
-  for (const bad of ['', 'has space', 'x'.repeat(129), 'café']) {
+  for (const bad of ['', 'has space', 'x'.repeat(129), 'caf\xe9']) {
     const replaced = await http(app, '/id', { headers: { 'x-request-id': bad } })
     assert.notEqual(replaced.headers.get('x-request-id'), bad)
     assert.ok(replaced.headers.get('x-request-id'))
@@ -109,4 +109,25 @@ test('requestId: the header name is an option', async () => {
   assert.equal(reply.headers.get('x-request-id'), null)
   assert.equal(await reply.text(), 'corr-1')
   assert.throws(() => requestId({ header: 'not a header' }), /not a header name/)
+})
+
+test('requestId: two instances still agree, and the hook wins over the route', async () => {
+  const appIds = requestId()
+  const routeIds = requestId()
+  const app = createApp({
+    ...quiet,
+    use: [appIds],
+    routes: [
+      route.with(routeIds).get('/id', (c) => c.requestId),
+      route.with(appIds).get('/own-header', () =>
+        new Response('own', { headers: { 'x-request-id': 'route-set' } }),
+      ),
+    ],
+  })
+  const reply = await http(app, '/id')
+  assert.ok(reply.headers.get('x-request-id'))
+  assert.equal(await reply.text(), reply.headers.get('x-request-id'))
+
+  const own = await http(app, '/own-header', { headers: { 'x-request-id': 'kept-1' } })
+  assert.equal(own.headers.get('x-request-id'), 'kept-1')
 })

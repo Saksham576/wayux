@@ -297,9 +297,6 @@ export function kafkaOptions() {
 }
 
 export function requestIdTypes() {
-  // One instance in both places: the app's `use` covers 404s, and
-  // `route.with(ids)` types `c.requestId` in the handler. Inside a
-  // function nobody calls, so the bad call below is only checked by tsc.
   const ids = requestId()
   const withId = route
     .with(ids)

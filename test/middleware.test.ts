@@ -119,9 +119,10 @@ test('requestId: two instances still agree, and the hook wins over the route', a
     use: [appIds],
     routes: [
       route.with(routeIds).get('/id', (c) => c.requestId),
-      route.with(appIds).get('/own-header', () =>
-        new Response('own', { headers: { 'x-request-id': 'route-set' } }),
-      ),
+      route.with(appIds).get('/own-header', (c) => {
+        c.set('x-request-id', 'route-set')
+        return c.requestId
+      }),
     ],
   })
   const reply = await http(app, '/id')
@@ -130,4 +131,21 @@ test('requestId: two instances still agree, and the hook wins over the route', a
 
   const own = await http(app, '/own-header', { headers: { 'x-request-id': 'kept-1' } })
   assert.equal(own.headers.get('x-request-id'), 'kept-1')
+})
+
+test('requestId: two header names keep what the client sent', async () => {
+  const app = createApp({
+    ...quiet,
+    use: [requestId()],
+    routes: [route.with(requestId({ header: 'x-trace' })).get('/id', (c) => c.requestId)],
+  })
+  const send = async (headers: Record<string, string>) => {
+    const reply = await http(app, '/id', { headers })
+    return [reply.headers.get('x-request-id'), reply.headers.get('x-trace'), await reply.text()]
+  }
+  assert.deepEqual(await send({ 'x-request-id': 'a' }), ['a', 'a', 'a'])
+  assert.deepEqual(await send({ 'x-request-id': 'a', 'x-trace': 'b' }), ['a', 'b', 'b'])
+  const [id, trace, seen] = await send({})
+  assert.ok(id)
+  assert.deepEqual([trace, seen], [id, id])
 })

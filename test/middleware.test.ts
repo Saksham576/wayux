@@ -49,11 +49,12 @@ test('middleware: order, once each, sync and async, early stop, after hooks on e
 })
 
 test('requestId: keeps a usable id, replaces a bad one, covers errors and 404s', async () => {
+  const ids = requestId()
   const app = createApp({
     ...quiet,
-    use: [requestId()],
+    use: [ids],
     routes: [
-      route.get('/id', (c) => c.requestId),
+      route.with(ids).get('/id', (c) => c.requestId),
       route.get('/boom', () => {
         throw new Error('x')
       }),
@@ -99,10 +100,11 @@ test('requestId: keeps a usable id, replaces a bad one, covers errors and 404s',
 })
 
 test('requestId: the header name is an option', async () => {
+  const ids = requestId({ header: 'x-correlation-id' })
   const app = createApp({
     ...quiet,
-    use: [requestId({ header: 'x-correlation-id' })],
-    routes: [route.get('/id', (c) => c.requestId)],
+    use: [ids],
+    routes: [route.with(ids).get('/id', (c) => c.requestId)],
   })
   const reply = await http(app, '/id', { headers: { 'x-correlation-id': 'corr-1' } })
   assert.equal(reply.headers.get('x-correlation-id'), 'corr-1')

@@ -3,7 +3,17 @@
 import * as z from 'zod'
 import { kafkaBroker } from '../src/brokers/kafka/kafka.ts'
 import { createClient } from '../src/client/client.ts'
-import { bearer, createApp, event, group, middleware, redirect, route, t } from '../src/index.ts'
+import {
+  bearer,
+  createApp,
+  event,
+  group,
+  middleware,
+  redirect,
+  requestId,
+  route,
+  t,
+} from '../src/index.ts'
 
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
@@ -285,3 +295,10 @@ export function kafkaOptions() {
   // @ts-expect-error the password is required
   kafkaBroker('a:9092', { sasl: { mechanism: 'PLAIN', username: 'a' } })
 }
+
+route.with(requestId()).get('/request-id', (c) => same<Equal<typeof c.requestId, string>>())
+route
+  .with(requestId({ header: 'x-correlation-id' }))
+  .get('/correlation-id', (c) => same<Equal<typeof c.requestId, string>>())
+// @ts-expect-error the header name is text
+requestId({ header: 1 })

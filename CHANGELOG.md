@@ -4,6 +4,7 @@
 
 ### Added
 
+- `requestId()` middleware keeps a usable incoming `x-request-id`, makes a new one otherwise, and puts it on every reply, errors and 404s included. The handler reads it as `c.requestId`.
 - Cookies can be partitioned for embedded pages: `c.cookie('chat', id, { sameSite: 'none', partitioned: true })`.
 
 ## 0.2.0
